@@ -3567,6 +3567,7 @@ fn dispatch(core: &Arc<Core>, cmd: &str, args: Value, remote: bool) -> Result<Va
         "backup_now" if !remote => core.auto_backup(true).map(|n| json!({ "name": n, "info": core.backup_info() })),
         "run_dividends" => core.run_dividends(),
         "get_data" => Ok(view(&core.data.lock().unwrap())),
+        "release_notes" => Ok(json!({ "version": env!("CARGO_PKG_VERSION"), "notes": RELEASE_NOTES.trim() })),
         "wait_rev" => Ok(core.wait_rev(args["since"].as_i64().unwrap_or(-1))),
         "save_asset" => core.save_asset(arg(&args, "asset")?),
         "delete_asset" => core.delete_asset(arg(&args, "id")?),
@@ -3876,6 +3877,8 @@ fn local_ip() -> Option<String> {
 }
 
 // ------------------------------------------------------------------- updater
+
+const RELEASE_NOTES: &str = include_str!(concat!(env!("OUT_DIR"), "/release_notes.txt"));
 
 #[tauri::command]
 fn app_version() -> &'static str {
@@ -5480,5 +5483,14 @@ mod tests {
     fn symbol_encoding() {
         assert_eq!(percent_encode("^GSPC"), "%5EGSPC");
         assert_eq!(percent_encode("BTC-USD"), "BTC-USD");
+    }
+
+    #[test]
+    fn embedded_release_notes_match_the_current_version() {
+        let c = Arc::new(test_core());
+        let v = dispatch(&c, "release_notes", Value::Null, false).unwrap();
+        assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
+        let notes = v["notes"].as_str().unwrap();
+        assert!(notes.contains(env!("CARGO_PKG_VERSION")), "release notes should describe current version: {notes}");
     }
 }

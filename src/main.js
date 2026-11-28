@@ -2099,6 +2099,7 @@ async function checkUpdate(manual) {
       const act = isAndroid ? "下載新版" : "立即更新", tag = u.preview ? "（預覽版）" : "";
       $("update-text").textContent = `發現新版本 v${u.version}${tag}`;
       $("update-now").textContent = act;
+      $("update-notes").hidden = !(u.notes && u.notes.trim());
       $("update-bar").hidden = false;
       st.textContent = `發現新版本 v${u.version}${tag}，按下「${act}」${isAndroid ? "，用瀏覽器下載後點開安裝" : "安裝"}`;
       btn.textContent = act;
@@ -2159,6 +2160,97 @@ $("chan-seg").onclick = async (e) => {
 $("update-later").onclick = () => ($("update-bar").hidden = true);
 $("update-now").onclick = installUpdate;
 $("upd-btn").onclick = () => (pendingUpdate ? installUpdate() : checkUpdate(true));
+
+/* ---------- release notes (shown once automatically after an update, and anytime from Settings / update banner) ---------- */
+const rndlg = $("rndlg");
+let curReleaseNotes = null, rnActFn = null;
+function fmtInlineMd(s) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+}
+function renderNotesMd(md) {
+  const lines = String(md || "").replace(/\r\n/g, "\n").trim().split("\n");
+  const out = [];
+  let inUl = false;
+  const closeUl = () => { if (inUl) { out.push("</ul>"); inUl = false; } };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { closeUl(); continue; }
+    // skip "## MoneyPi v..." heading since the dialog header already displays the version
+    if (/^##\s+MoneyPi\s+v/i.test(line)) { closeUl(); continue; }
+    if (line.startsWith("### ") || line.startsWith("## ")) {
+      closeUl();
+      out.push(`<h4>${fmtInlineMd(line.replace(/^#{2,3}\s+/, ""))}</h4>`);
+    } else if (line.startsWith("- ") || line.startsWith("* ")) {
+      if (!inUl) { out.push("<ul>"); inUl = true; }
+      out.push(`<li>${fmtInlineMd(line.slice(2))}</li>`);
+    } else if (line.startsWith("> ")) {
+      closeUl();
+      out.push(`<blockquote>${fmtInlineMd(line.slice(2))}</blockquote>`);
+    } else {
+      closeUl();
+      out.push(`<p>${fmtInlineMd(line)}</p>`);
+    }
+  }
+  closeUl();
+  return out.join("") || '<p class="muted">目前版本沒有額外的更新說明。</p>';
+}
+function openReleaseNotes({ version, notes, updated = false, actionLabel = "", onAction = null }) {
+  const pre = String(version || "").includes("-");
+  const badge = $("rn-badge");
+  badge.textContent = updated ? "已更新" : onAction ? (pre ? "新預覽版" : "新版本") : (pre ? "預覽版" : "更新內容");
+  badge.className = "rn-badge" + (updated ? "" : pre ? " preview" : " info");
+  $("rn-title").textContent = version ? `MoneyPi v${version}${pre ? "（預覽版）" : ""}` : "更新內容";
+  $("rn-body").innerHTML = renderNotesMd(notes);
+  rnActFn = onAction;
+  const actBtn = $("rn-act"), closeBtn = $("rn-close");
+  actBtn.hidden = !onAction;
+  if (onAction) {
+    actBtn.textContent = actionLabel || "立即更新";
+    closeBtn.textContent = "關閉";
+    closeBtn.classList.remove("primary");
+  } else {
+    closeBtn.textContent = updated ? "開始使用" : "關閉";
+    closeBtn.classList.add("primary");
+  }
+  if (!rndlg.open) rndlg.showModal();
+  $("rn-body").scrollTop = 0;
+}
+$("rn-act").onclick = () => {
+  const fn = rnActFn;
+  rndlg.close();
+  if (fn) fn();
+};
+async function loadReleaseNotes() {
+  if (curReleaseNotes) return curReleaseNotes;
+  try { curReleaseNotes = await invoke("release_notes"); } catch { curReleaseNotes = null; }
+  return curReleaseNotes;
+}
+async function maybeShowReleaseNotes(freshInstall) {
+  const info = await loadReleaseNotes();
+  if (!info || !info.version) return;
+  appVer ||= info.version;
+  const prev = store.get("seen_version", "");
+  if (prev === info.version) return;
+  const isFresh = freshInstall || (!prev && store.get(TOUR_KEY, "0") !== "1" && !data.assets.length && !data.cashflow.length);
+  store.set("seen_version", info.version);
+  if (isFresh || !info.notes || !info.notes.trim()) return;
+  const waitMs = Math.max(0, 950 - performance.now());
+  if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+  const openDlg = document.querySelector("dialog[open]");
+  if (openDlg) await new Promise((r) => openDlg.addEventListener("close", r, { once: true }));
+  openReleaseNotes({ version: info.version, notes: info.notes, updated: true });
+}
+$("update-notes").onclick = () => {
+  if (!pendingUpdate) return;
+  const act = isAndroid ? "下載新版" : "立即更新";
+  openReleaseNotes({ version: pendingUpdate.version, notes: pendingUpdate.notes, actionLabel: act, onAction: installUpdate });
+};
+$("ver-notes").onclick = async () => {
+  const info = await loadReleaseNotes();
+  openReleaseNotes({ version: info?.version || appVer, notes: info?.notes || "", updated: false });
+};
 
 /* ---------- portfolio overview ---------- */
 function renderPortfolio() {
@@ -3166,8 +3258,9 @@ async function boot() {
   render();
   hideSplash();
   if (isAndroid && data.app_lock) await appUnlock();
-  let skipTour = false;
+  let skipTour = false, freshInstall = false;
   if (inTauri && data.base_set === false) { // brand-new install: choose the main currency before anything else
+    freshInstall = true;
     baseReady = baseFlow();
     const how = await baseReady;
     if (how === "connect") { skipTour = true; select("connect"); } // the phone will take the computer's currency when it syncs
@@ -3175,6 +3268,7 @@ async function boot() {
   }
   refreshPeer().then(() => syncPeer(false)); // on every start: is the bound device on? then sync
   if (inTauri) showCrashReport();
+  maybeShowReleaseNotes(freshInstall);
   scheduleRefresh();
   if (inTauri && data.refresh_sec > 0) doRefresh(false);
   runPlans(false).then(() => runDividends(false)).then(runRecurring);

@@ -126,6 +126,7 @@ try { var t = localStorage.getItem("theme") || "auto"; if (t === "dark" || (t ==
     <div id="update-bar" class="glass notice" hidden>
       <span id="update-text"></span>
       <span class="grow"></span>
+      <button id="update-notes" hidden>更新內容</button>
       <button id="update-later">稍後</button>
       <button id="update-now" class="primary">立即更新</button>
     </div>
@@ -593,7 +594,7 @@ try { var t = localStorage.getItem("theme") || "auto"; if (t === "dark" || (t ==
 
     <div class="peer-only" hidden>
       <h4>版本</h4>
-      <div class="row"><span id="ver" class="muted"></span><button type="button" id="upd-btn">檢查更新</button></div>
+      <div class="row"><span id="ver" class="muted"></span><div class="btns"><button type="button" id="upd-btn">檢查更新</button><button type="button" id="ver-notes">更新內容</button></div></div>
       <p class="hint" id="upd-status"></p>
       <div class="row"><span class="muted">更新頻道</span>
         <div class="seg" id="chan-seg"><button type="button" data-c="stable">穩定版</button><button type="button" data-c="preview">預覽版</button></div></div>
@@ -785,6 +786,20 @@ try { var t = localStorage.getItem("theme") || "auto"; if (t === "dark" || (t ==
     <h3 id="cmsg">確定刪除？</h3>
     <p class="muted" id="csub"></p>
     <menu><button value="cancel">取消</button><button value="ok" class="danger" id="cok">刪除</button></menu>
+  </form>
+</dialog>
+
+<dialog id="rndlg" class="glass">
+  <form method="dialog" id="rnform">
+    <div class="rn-head">
+      <span class="rn-badge" id="rn-badge">已更新</span>
+      <h3 id="rn-title">更新內容</h3>
+    </div>
+    <div id="rn-body" class="rn-body"></div>
+    <menu>
+      <button type="button" id="rn-act" class="primary" hidden>立即更新</button>
+      <button type="submit" class="primary" id="rn-close">知道了</button>
+    </menu>
   </form>
 </dialog>
 
