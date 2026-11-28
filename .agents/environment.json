@@ -1,0 +1,3 @@
+{
+  "install": "if command -v apt-get >/dev/null 2>&1; then missing=\"\"; for p in libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev; do dpkg-query -W -f='${Status}' \"$p\" 2>/dev/null | grep -qx 'install ok installed' || missing=\"$missing $p\"; done; if [ -n \"$missing\" ]; then SUDO=\"\"; [ \"$(id -u)\" -eq 0 ] || SUDO=\"sudo\"; $SUDO DEBIAN_FRONTEND=noninteractive apt-get update && $SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $missing; fi; fi && npm ci --no-audit --no-fund && cargo fetch --locked --manifest-path src-tauri/Cargo.toml"
+}
