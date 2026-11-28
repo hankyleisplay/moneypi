@@ -110,10 +110,10 @@ function toast(msg) {
   toast.id = setTimeout(() => { try { t.hidePopover(); } catch {} }, 3400);
 }
 
-// jelly squish on every press
+// jelly squish on every press (skip touch pointerdown on scrollable list items so swiping stays smooth)
 document.addEventListener("pointerdown", (e) => {
   const el = e.target.closest("button:not(.link):not(:disabled), .card, .stat");
-  if (!el) return;
+  if (!el || (e.pointerType === "touch" && el.classList.contains("item"))) return;
   el.classList.remove("jelly");
   void el.offsetWidth;
   el.classList.add("jelly");
@@ -225,12 +225,22 @@ const side = $("side");
 const sizeClass = () => (innerWidth <= 640 ? "compact" : innerWidth < 900 ? "medium" : "expanded");
 let curSize = sizeClass();
 const floating = () => curSize !== "expanded";
+const sideBackdrop = $("side-backdrop"), sideTools = $("side-tools"), filterBtn = $("filter-btn");
 // auto = not a user choice (a size change or a tap outside): the choice is only remembered when the user makes it, once per size class
 function setCollapsed(c, auto) {
   side.classList.toggle("collapsed", c);
   $("collapse-btn").title = $("collapse-btn").ariaLabel = c ? "展開清單" : "收合清單";
+  sideBackdrop.hidden = c || !floating();
   if (!auto) store.set("collapsed_" + curSize, c ? "1" : "0");
 }
+function syncFilterBtn() {
+  filterBtn.classList.toggle("has-filter", ui.kind !== "all" || !!ui.cat || ui.sort !== "value");
+}
+filterBtn.onclick = () => {
+  const open = sideTools.classList.toggle("filters-open");
+  filterBtn.classList.toggle("on", open);
+  filterBtn.setAttribute("aria-expanded", String(open));
+};
 function applySize(first) {
   const s = sizeClass(), changed = s !== curSize;
   curSize = s;
@@ -494,6 +504,7 @@ function visibleAssets() {
 }
 
 function renderList() {
+  syncFilterBtn();
   const xs = visibleAssets();
   $("nav-overview").classList.toggle("on", ui.sel === null);
   $("nav-flow").classList.toggle("on", ui.sel === "flow");

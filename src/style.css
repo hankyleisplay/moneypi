@@ -539,10 +539,91 @@ html[data-size=medium] .cards{grid-template-columns:repeat(auto-fit,minmax(200px
 html[data-size=compact] .side,html[data-size=medium] .side{grid-column:1;grid-row:1}
 html[data-size=compact] .content,html[data-size=medium] .content{grid-column:2;grid-row:1}
 /* phone / folded cover screen: a slimmer rail and tighter margins so the page keeps ~290px of width */
-html[data-size=compact] .app{grid-template-columns:46px minmax(0,1fr);gap:6px;padding:8px}
+html[data-size=compact] .app{grid-template-columns:46px minmax(0,1fr);gap:6px;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 html[data-size=compact] .side.collapsed{width:46px;padding:6px 4px}
 html[data-size=compact] .side.collapsed .av,html[data-size=compact] .side.collapsed .logo{width:28px;height:28px}
-html.android[data-size=compact] .app{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+html[data-size=compact] .side.collapsed button.icon{width:32px;height:32px}
+html.android[data-size=compact] .app{padding:max(16px,env(safe-area-inset-top),28px) max(8px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom),20px) max(8px,env(safe-area-inset-left))}
+
+/* ---------- mobile / floating sidebar ergonomics ---------- */
+/* desktop & collapsed rail keep the flat flex layout via display:contents */
+.side-body,.side-navs,.side-search,.side-filters{display:contents}
+#filter-btn{display:none;position:relative}
+.side-head,.add{flex:none}
+.list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+/* collapsed rail: keep icons compact circles (don't let mobile min-height:38px stretch or overlap them) and scroll cleanly */
+.side.collapsed button{min-height:0}
+.side.collapsed .side-head,.side.collapsed .nav,.side.collapsed .item,.side.collapsed .add{flex:none}
+.side.collapsed .list{scrollbar-width:none}
+.side.collapsed .list::-webkit-scrollbar{display:none}
+/* floating drawer backdrop scrim */
+#side-backdrop{position:fixed;inset:0;z-index:25;background:rgba(20,28,55,.28);touch-action:none}
+html.dark #side-backdrop{background:rgba(4,6,16,.5)}
+/* floating expanded drawer (compact & medium): generous room, safe-area inset, compact 1-row navs, collapsible filters, and unified full-drawer touch scroll */
+html[data-size=compact] .side:not(.collapsed),html[data-size=medium] .side:not(.collapsed){
+  background:rgba(255,255,255,.94);padding:12px;gap:8px;
+}
+html.dark[data-size=compact] .side:not(.collapsed),html.dark[data-size=medium] .side:not(.collapsed){
+  background:rgba(22,27,50,.96);
+}
+html[data-size=compact] .side:not(.collapsed){
+  position:fixed;z-index:30;
+  left:max(8px,env(safe-area-inset-left));
+  top:max(10px,env(safe-area-inset-top));
+  bottom:max(10px,env(safe-area-inset-bottom));
+  height:auto;
+  width:min(340px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+}
+html.android[data-size=compact] .side:not(.collapsed),html.android[data-size=medium] .side:not(.collapsed){
+  top:max(16px,env(safe-area-inset-top),28px);
+  bottom:max(16px,env(safe-area-inset-bottom),20px);
+}
+html[data-size=compact] .side:not(.collapsed) .side-body,html[data-size=medium] .side:not(.collapsed) .side-body{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  display:flex;flex-direction:column;gap:8px;margin:0 -4px;padding:0 4px 4px;scrollbar-width:thin;
+}
+html[data-size=compact] .side:not(.collapsed) .side-navs,html[data-size=medium] .side:not(.collapsed) .side-navs{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;flex:none;
+}
+html[data-size=compact] .side:not(.collapsed) .side-navs .nav,html[data-size=medium] .side:not(.collapsed) .side-navs .nav{
+  flex-direction:column;justify-content:center;gap:4px;padding:7px 4px;min-height:0;border-radius:14px;font-size:12px;text-align:center;
+}
+html[data-size=compact] .side:not(.collapsed) .side-navs .nav .av,html[data-size=medium] .side:not(.collapsed) .side-navs .nav .av{
+  width:30px;height:30px;
+}
+html[data-size=compact] .side:not(.collapsed) .side-search,html[data-size=medium] .side:not(.collapsed) .side-search{
+  display:flex;align-items:center;gap:6px;
+}
+html[data-size=compact] .side:not(.collapsed) #q,html[data-size=medium] .side:not(.collapsed) #q{
+  flex:1;min-width:0;padding:7px 12px;
+}
+html[data-size=compact] .side:not(.collapsed) #filter-btn,html[data-size=medium] .side:not(.collapsed) #filter-btn{
+  display:grid;width:38px;height:38px;min-height:38px;
+}
+#filter-btn.on{border-color:var(--accent);color:var(--accent)}
+#filter-btn.has-filter::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--accent);border:1.5px solid #fff}
+html.dark #filter-btn.has-filter::after{border-color:#161b32}
+html[data-size=compact] .side:not(.collapsed) .side-filters,html[data-size=medium] .side:not(.collapsed) .side-filters{
+  display:none;
+}
+html[data-size=compact] .side:not(.collapsed) .side-tools.filters-open .side-filters,html[data-size=medium] .side:not(.collapsed) .side-tools.filters-open .side-filters{
+  display:grid;gap:8px;
+}
+html[data-size=compact] .side:not(.collapsed) .side-filters .seg button,html[data-size=medium] .side:not(.collapsed) .side-filters .seg button{
+  min-height:32px;padding:4px 8px;
+}
+html[data-size=compact] .side:not(.collapsed) .side-filters .dd-btn,html[data-size=medium] .side:not(.collapsed) .side-filters .dd-btn{
+  min-height:36px;padding:6px 10px;font-size:14px;
+}
+html[data-size=compact] .side:not(.collapsed) .side-tools .dd-menu,html[data-size=medium] .side:not(.collapsed) .side-tools .dd-menu{
+  min-width:0;
+}
+html[data-size=compact] .side:not(.collapsed) .list,html[data-size=medium] .side:not(.collapsed) .list{
+  flex:none;overflow:visible;margin:0;padding:0;gap:4px;
+}
+html[data-size=compact] .side:not(.collapsed) .item,html[data-size=medium] .side:not(.collapsed) .item{
+  padding:10px;
+}
 
 /* main currency */
 .base-now{font-weight:600;color:var(--text)}
