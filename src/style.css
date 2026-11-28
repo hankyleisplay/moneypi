@@ -811,3 +811,28 @@ html.scanning body>*:not(#scanui){visibility:hidden!important}
 #web-note p{margin:0;flex:1}
 #web-note button{flex:none}
 html.dark #web-note{background:rgba(24,30,56,.98)!important;box-shadow:0 10px 30px rgba(0,0,0,.55)!important}
+
+/* ---------- release notes dialog (shown automatically after updating, and from Settings / update banner) ---------- */
+#rndlg{width:min(540px,94vw);max-height:86vh;overflow:hidden}
+#rndlg[open]{display:flex;flex-direction:column}
+#rnform{display:flex;flex-direction:column;min-height:0;flex:1}
+.rn-head{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rn-head h3{margin:0;font-size:18px}
+.rn-badge{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;
+  background:linear-gradient(145deg,#3ecf8e,#2dc4b2);box-shadow:0 3px 10px rgba(45,196,178,.28)}
+.rn-badge.info{background:linear-gradient(145deg,#6aa3ff,#6f5cff);box-shadow:0 3px 10px rgba(90,105,255,.28)}
+.rn-badge.preview{background:linear-gradient(145deg,#f59e0b,#f97316);box-shadow:0 3px 10px rgba(245,158,11,.28)}
+.rn-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;
+  display:flex;flex-direction:column;gap:8px;padding-right:4px;font-size:13.5px;line-height:1.7;color:var(--fg)}
+.rn-body:focus{outline:none}
+.rn-body h4{margin:8px 0 0;font-size:14px;font-weight:600;color:var(--fg)}
+.rn-body h4:first-child{margin-top:0}
+.rn-body p{margin:0}
+.rn-body ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.rn-body li{line-height:1.65}
+.rn-body code{padding:1px 6px;border-radius:6px;font-size:12.5px;background:rgba(90,105,160,.12);font-family:ui-monospace,Consolas,monospace}
+.rn-body blockquote{margin:2px 0;padding:10px 12px;border-radius:14px;border-left:3px solid var(--accent);background:rgba(80,117,218,.08);font-size:13px;line-height:1.65}
+#rnform menu{flex:none;margin-top:14px}
+html.dark .rn-body code{background:rgba(150,165,230,.16)}
+html.dark .rn-body blockquote{background:rgba(122,162,255,.12)}
+
